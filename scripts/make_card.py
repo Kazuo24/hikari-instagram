@@ -32,7 +32,45 @@ def fit(draw, lines, path, size, max_w):
     return ImageFont.truetype(path, size)
 
 
+THEMES = {
+    # name: (bg top, bg bottom, tag fill, tag text, title, sub)
+    "night": ((28, 30, 58), (86, 48, 92), (246, 196, 120), (40, 30, 50), (255, 255, 255), (220, 210, 230)),
+    "coral": ((255, 120, 110), (255, 178, 140), (255, 255, 255), (231, 90, 90), (255, 255, 255), (255, 240, 235)),
+}
+
+
+def make_full(out, tag, title_lines, sub_lines, theme):
+    top, bot, tagbg, tagfg, tcol, scol = THEMES[theme]
+    im = Image.new("RGB", (1080, 1350), top)
+    d = ImageDraw.Draw(im)
+    for y in range(1350):
+        r = y / 1349
+        d.line([(0, y), (1080, y)], fill=tuple(int(top[i] + (bot[i] - top[i]) * r) for i in range(3)))
+    tf = ImageFont.truetype(BOLD, 44)
+    tw = d.textlength(tag, font=tf)
+    d.rounded_rectangle(((1080 - tw) / 2 - 40, 230, (1080 + tw) / 2 + 40, 318), radius=44, fill=tagbg)
+    center(d, 246, tag, tf, tagfg)
+    f = fit(d, title_lines, BOLD, 120, 940)
+    lh = int(f.size * 1.25)
+    sf = fit(d, sub_lines, MED, 44, 900) if sub_lines else None
+    sub_h = (len(sub_lines) * int(sf.size * 1.6) + 70) if sub_lines else 0
+    y = 700 - (len(title_lines) * lh + sub_h) / 2
+    for l in title_lines:
+        center(d, y, l, f, tcol)
+        y += lh
+    if sub_lines:
+        y += 70
+        for l in sub_lines:
+            center(d, y, l, sf, scol)
+            y += int(sf.size * 1.6)
+    center(d, 1190, HANDLE, ImageFont.truetype(MED, 34), scol)
+    im.save(out, "JPEG", quality=92)
+
+
 def make(out, tag, title_lines, sub_lines):
+    theme = os.environ.get("CARD_THEME", "")
+    if theme in THEMES:
+        return make_full(out, tag, title_lines, sub_lines, theme)
     im = Image.new("RGB", (1080, 1350), BG)
     d = ImageDraw.Draw(im)
     d.ellipse((-230, -230, 300, 300), fill=CIRCLE1)
